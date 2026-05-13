@@ -22,7 +22,7 @@ SCRAPE_URL = "https://scraper-api.decodo.com/v2/scrape"
 
 
 def _first_result_content(data):
-    """Get results[0].content from API response, or None if missing."""
+    """Obtiene results[0].content de la respuesta de la API, o None si falta."""
     results = data.get("results") or []
     if not results or not isinstance(results[0], dict):
         return None
@@ -30,6 +30,7 @@ def _first_result_content(data):
 
 
 def _err(msg, hint=None):
+    """Escribe un objeto JSON de error en stderr (opcionalmente con pista)."""
     obj = {"error": msg}
     if hint:
         obj["hint"] = hint
@@ -37,6 +38,7 @@ def _err(msg, hint=None):
 
 
 def _filename_for_url(url):
+    """Genera un nombre de archivo .html seguro a partir del host y un hash de la URL."""
     parsed = urlparse(url)
     host = parsed.netloc.replace(":", "_") or "page"
     host = re.sub(r"[^\w\-.]+", "_", host).strip("._") or "page"
@@ -46,6 +48,7 @@ def _filename_for_url(url):
 
 
 def scrape(url):
+    """Llama a Decodo, guarda el contenido en results/ e imprime un resumen JSON en stdout."""
     token = os.environ.get("DECODO_AUTH_TOKEN")
     if not token:
         _err("Set DECODO_AUTH_TOKEN.")
@@ -80,13 +83,6 @@ def scrape(url):
     if isinstance(content, str):
         with open(out_path, "w", encoding="utf-8", newline="\n") as f:
             f.write(content)
-        
-        # Extract products and save as JSON
-        products = extract_products(content)
-        json_filename = filename.replace(".html", "_products.json")
-        json_path = os.path.join(RESULTS_DIR, json_filename)
-        with open(json_path, "w", encoding="utf-8", newline="\n") as f:
-            json.dump({"url": url, "product_count": len(products), "products": products}, f, ensure_ascii=False, indent=2)
     else:
         out_path = os.path.join(RESULTS_DIR, filename.replace(".html", ".json"))
         with open(out_path, "w", encoding="utf-8", newline="\n") as f:
@@ -103,6 +99,7 @@ def scrape(url):
 
 
 def main():
+    """Punto de entrada CLI: parsea --url y ejecuta scrape."""
     parser = argparse.ArgumentParser(description="Decodo Scraper: scrape a URL as html (universal).")
     parser.add_argument("--url", required=True, help="Page URL to scrape.")
     args = parser.parse_args()
